@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日日育兒｜管理後台</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#fff8e8;
+color:#88603c;
+font-family:system-ui,sans-serif;
+}
+main{max-width:480px;margin:auto;padding:20px}
+.logo{display:block;width:65%;margin:0 auto 20px}
+.card{
+background:white;
+padding:24px;
+border-radius:24px;
+margin-bottom:18px;
+}
+h2,h3,p{text-align:center}
+label{
+display:block;
+margin:16px 0 6px;
+font-weight:bold;
+}
+input,select{
+width:100%;
+padding:12px;
+border:1px solid #e5d4bd;
+border-radius:12px;
+background:#fffdf8;
+color:#88603c;
+font-size:16px;
+min-width:0;
+}
+button{
+width:100%;
+padding:14px;
+margin-top:16px;
+border:0;
+border-radius:14px;
+background:#efd09c;
+color:#704d2d;
+font-size:16px;
+font-weight:bold;
+}
+button:disabled{opacity:.5}
+.secondary{background:#eee7dd}
+.notice{
+background:#fff4df;
+padding:14px;
+border-radius:12px;
+line-height:1.8;
+}
+[hidden]{display:none!important}
+a{color:#88603c}
+</style>
+</head>
+<body>
+<main>
+<img src="logo.jpg" class="logo" alt="日日育兒">
+<section class="card" id="login">
+<h2>保母管理後台</h2>
+<form id="loginForm">
+<label for="email">管理員電子郵件</label>
+<input id="email" type="email" autocomplete="username" required>
+<label for="password">密碼</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="loginButton" disabled>登入管理後台</button>
+</form>
+<p id="loginMessage" role="status">連線中...</p>
+</section>
+
+<div id="dashboard" hidden>
+<section class="card">
+<h2>🌻 日日育兒管理中心</h2>
+<p>管理員已登入</p>
+<button id="logout" class="secondary">登出</button>
+</section>
+
+<section class="card">
+<h3>📅 每日托育設定</h3>
+<form id="scheduleForm">
+<label for="date">設定日期</label>
+<input type="date" id="date" required>
+
+<label for="open">是否開放預約</label>
+<select id="open">
+<option value="yes">開放預約</option>
+<option value="no" selected>不開放預約</option>
+</select>
+
+<label for="start">開始服務時間</label>
+<select id="start"></select>
+
+<label for="end">結束服務時間</label>
+<select id="end"></select>
+
+<label for="under2">未滿2歲名額</label>
+<input id="under2" type="number" min="0" max="4" value="0" required>
+
+<label for="over2">滿2歲名額</label>
+<input id="over2" type="number" min="0" max="4" value="0" required>
+
+<button id="save" disabled>儲存當日設定</button>
+<button type="button" id="load" class="secondary">讀取當日設定</button>
+</form>
+<p id="message" role="status"></p>
+</section>
+
+<section class="card">
+<h3>📋 預約管理</h3>
+<div class="notice">
+正式預約資料串接後，
+將在此加入預約紀錄、審核及取消功能。
+</div>
+</section>
+
+<section class="card">
+<h3>💰 托育收費規則</h3>
+<p>116年起 $205／時</p>
+<p>最低托育1小時</p>
+<p>每30分鐘為預約單位</p>
+</section>
+</div>
+
+<p><a href="index.html">返回日日育兒首頁</a></p>
+</main>
+
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+getAuth,
+signInWithEmailAndPassword,
+onAuthStateChanged,
+signOut,
+setPersistence,
+browserSessionPersistence
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+getFirestore,
+doc,
+setDoc,
+getDoc,
+serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCt3327hDZadWvrujMoKLQHp0-qPDcAy1c",
+authDomain:"riri-childcare.firebaseapp.com",
+projectId:"riri-childcare",
+storageBucket:"riri-childcare.firebasestorage.app",
+messagingSenderId:"892768205011",
+appId:"1:892768205011:web:6958e92ecad32a26977c26"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const adminUID="92yk5MUfRcfCHjBJtWbvdfe4Kch1";
+const $=id=>document.getElementById(id);
+
+function isAdmin(){
+return auth.currentUser?.uid===adminUID;
+}
+
+function time(m){
+return String(Math.floor(m/60)).padStart(2,"0")
++":"+String(m%60).padStart(2,"0");
+}
+
+for(let m=480;m<=900;m+=30){
+$("start").add(new Option(time(m),m));
+}
+for(let m=540;m<=960;m+=30){
+$("end").add(new Option(time(m),m));
+}
+$("end").value="960";
+
+const parts=new Intl.DateTimeFormat("en-CA",{
+timeZone:"Asia/Taipei",
+year:"numeric",month:"2-digit",day:"2-digit"
+}).formatToParts(new Date());
+const part=t=>parts.find(p=>p.type===t).value;
+$("date").value=part("year")+"-"+part("month")+"-"+part("day");
+
+let loadedDate="";
+let busy=false;
+
+function refreshSave(){
+$("save").disabled=busy||!isAdmin()||
+loadedDate!==$("date").value;
+}
+
+function resetSettings(){
+$("open").value="no";
+$("start").value="480";
+$("end").value="960";
+$("under2").value="0";
+$("over2").value="0";
+}
+
+async function loadSettings(){
+if(!isAdmin()||busy)return;
+const date=$("date").value;
+if(!date)return;
+busy=true;
+loadedDate="";
+refreshSave();
+$("message").textContent="讀取中...";
+try{
+const snap=await getDoc(doc(db,"schedules",date));
+if($("date").value!==date||!isAdmin())return;
+resetSettings();
+if(snap.exists()){
+const d=snap.data();
+$("open").value=d.open?"yes":"no";
+$("start").value=String(d.start);
+$("end").value=String(d.end);
+$("under2").value=d.under2;
+$("over2").value=d.over2;
+}
+loadedDate=date;
+$("message").textContent=snap.exists()
+?"已讀取當日設定"
+:"此日期尚未設定";
+}catch(e){
+$("message").textContent="讀取失敗："+e.code;
+}finally{
+busy=false;
+refreshSave();
+}
+}
+
+$("date").addEventListener("change",()=>{
+loadedDate="";
+resetSettings();
+refreshSave();
+$("message").textContent="請先讀取當日設定";
+});
+
+$("load").onclick=loadSettings;
+
+try{
+await setPersistence(auth,browserSessionPersistence);
+$("loginButton").disabled=false;
+$("loginMessage").textContent="";
+}catch(e){
+$("loginMessage").textContent="登入初始化失敗："+e.code;
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();
+$("loginButton").disabled=true;
+$("loginMessage").textContent="登入中...";
+try{
+const credential=await signInWithEmailAndPassword(
+auth,$("email").value.trim(),$("password").value
+);
+$("password").value="";
+if(credential.user.uid!==adminUID){
+await signOut(auth);
+$("loginMessage").textContent="此帳號沒有管理權限";
+}
+}catch(e){
+$("loginMessage").textContent="登入失敗："+e.code;
+}finally{
+$("loginButton").disabled=false;
+}
+});
+
+onAuthStateChanged(auth,async user=>{
+const allowed=user?.uid===adminUID;
+$("login").hidden=allowed;
+$("dashboard").hidden=!allowed;
+if(allowed){
+$("loginMessage").textContent="";
+await loadSettings();
+}else{
+loadedDate="";
+resetSettings();
+$("message").textContent="";
+refreshSave();
+if(user)await signOut(auth);
+}
+});
+
+$("logout").onclick=async()=>{
+try{await signOut(auth)}
+catch(e){$("message").textContent="登出失敗："+e.code}
+};
+
+$("scheduleForm").addEventListener("submit",async e=>{
+e.preventDefault();
+if(!isAdmin()||busy||loadedDate!==$("date").value)return;
+
+const date=$("date").value;
+const start=Number($("start").value);
+const end=Number($("end").value);
+const under2=Number($("under2").value);
+const over2=Number($("over2").value);
+const open=$("open").value==="yes";
+
+if(end-start<60){
+$("message").textContent="服務時間至少一小時";
+return;
+}
+
+if(!Number.isInteger(under2)||
+!Number.isInteger(over2)||
+under2<0||over2<0||
+under2>2||under2+over2>4){
+$("message").textContent="名額超過目前設定的安全上限";
+return;
+}
+
+busy=true;
+refreshSave();
+$("message").textContent="儲存中...";
+
+try{
+await setDoc(doc(db,"schedules",date),{
+date,open,start,end,under2,over2,
+updatedAt:serverTimestamp()
+});
+$("message").textContent="已儲存 "+date+" 的設定！";
+}catch(e){
+$("message").textContent="儲存失敗："+e.code;
+}finally{
+busy=false;
+refreshSave();
+}
+});
+</script>
+</body>
+</html>
