@@ -17,4 +17,7 @@ $('filterDate').onchange=render;$('filterStatus').onchange=render;$('clear').onc
 try{await setPersistence(auth,browserSessionPersistence);$('loginButton').disabled=false;$('loginMessage').textContent=''}catch(e){$('loginMessage').textContent='登入初始化失敗：'+e.code}
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;try{const c=await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value='';if(c.user.uid!==adminUID){await signOut(auth);$('loginMessage').textContent='此帳號沒有管理權限'}}catch(e){$('loginMessage').textContent='登入失敗：'+e.code}finally{$('loginButton').disabled=false}};
 onAuthStateChanged(auth,user=>{const allowed=user?.uid===adminUID;$('login').hidden=allowed;$('dashboard').hidden=!allowed;if(allowed){$('loginMessage').textContent='';loadSettings();loadBookings()}else{generation++;records=[];$('records').replaceChildren();$('counts').replaceChildren();$('bookingMessage').textContent='';loadedDate='';reset();refreshSave();if(user)signOut(auth)}});$('logout').onclick=()=>signOut(auth).catch(e=>$('bookingMessage').textContent='登出失敗：'+e.code);
-</script
+</script>
+</body>
+</html>
+
