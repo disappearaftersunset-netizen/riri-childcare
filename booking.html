@@ -5,369 +5,461 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>日日育兒｜線上預約</title>
+
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;
-background:#fff8e8;
-color:#88603c;
-font-family:system-ui,sans-serif;
+  margin:0;
+  background:#fff8e8;
+  color:#88603c;
+  font-family:system-ui,sans-serif;
 }
-main{max-width:480px;margin:auto;padding:20px}
-.logo{display:block;width:75%;margin:0 auto 20px}
+main{
+  max-width:480px;
+  margin:auto;
+  padding:20px;
+}
+.brand{
+  text-align:center;
+  padding:24px 0;
+}
+.brand h1{
+  font-size:32px;
+  letter-spacing:4px;
+  margin:10px 0;
+}
+.brand p{
+  font-size:14px;
+  letter-spacing:2px;
+}
 .card{
-background:white;
-border-radius:24px;
-padding:24px;
-margin-bottom:18px;
+  background:white;
+  border-radius:24px;
+  padding:24px;
+  margin-bottom:18px;
+  box-shadow:0 4px 16px #88603c0c;
 }
-h1{text-align:center;font-size:25px}
+h2{
+  text-align:center;
+  font-size:22px;
+  margin-top:0;
+}
 label{
-display:block;
-font-weight:bold;
-margin:18px 0 8px;
+  display:block;
+  font-weight:bold;
+  margin:18px 0 8px;
 }
 input,select,textarea{
-width:100%;
-min-width:0;
-padding:14px;
-border:1px solid #e4d2b8;
-border-radius:12px;
-background:#fffcf6;
-color:#88603c;
-font-family:inherit;
-font-size:16px;
+  width:100%;
+  min-width:0;
+  padding:14px;
+  border:1px solid #e4d2b8;
+  border-radius:12px;
+  background:#fffcf6;
+  color:#88603c;
+  font-family:inherit;
+  font-size:16px;
 }
 textarea{
-min-height:110px;
-resize:vertical;
+  min-height:90px;
+  resize:vertical;
 }
-button{
-width:100%;
-padding:16px;
-margin-top:20px;
-border:0;
-border-radius:14px;
-background:#edce99;
-color:#76502e;
-font-size:18px;
-font-weight:bold;
+.required{
+  color:#d87979;
 }
-button:disabled{opacity:.45}
-.info{
-background:#fff3dc;
-padding:16px;
-border-radius:14px;
-line-height:1.8;
+.hint{
+  font-size:13px;
+  line-height:1.8;
+  color:#a58a70;
 }
-.total{
-text-align:center;
-background:#fff3dc;
-padding:20px;
-border-radius:14px;
-font-size:22px;
-font-weight:bold;
-margin-top:20px;
+.age{
+  background:#f5edda;
+  padding:12px;
+  border-radius:12px;
+  margin-top:10px;
+  font-size:14px;
 }
-.health-box{
-margin-top:24px;
-padding:16px;
-background:#fff8ed;
-border:1px solid #eddbbf;
-border-radius:16px;
+.price{
+  background:#fff0cf;
+  border-radius:18px;
+  padding:20px;
+  text-align:center;
+  margin-top:20px;
 }
-.health-box h3{
-margin:0 0 12px;
-font-size:19px;
+.price strong{
+  display:block;
+  font-size:30px;
+  margin-top:8px;
 }
 .notice{
-font-size:13px;
-line-height:1.8;
-margin-top:12px;
+  font-size:14px;
+  line-height:1.9;
 }
-.required{color:#b66c56}
-[hidden]{display:none!important}
-#message{text-align:center;line-height:1.7}
-a{color:#88603c}
-.footer{text-align:center}
+.agree{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  font-size:14px;
+  line-height:1.6;
+}
+.agree input{
+  width:20px;
+  height:20px;
+  flex-shrink:0;
+}
+button{
+  width:100%;
+  border:none;
+  border-radius:16px;
+  padding:17px;
+  background:#a9bb91;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  margin-top:18px;
+  cursor:pointer;
+}
+.secondary{
+  background:#b99a7a;
+}
+footer{
+  text-align:center;
+  font-size:13px;
+  line-height:1.8;
+  padding:20px 0;
+}
+#result{
+  display:none;
+}
 </style>
 </head>
+
 <body>
 <main>
-<img class="logo" src="logo.jpg" alt="日日育兒">
-<div class="card">
-<h1>🌻 臨時托育預約</h1>
 
-<div class="info">
-115年托育費用：$196／小時<br>
-116年起：$205／小時<br>
-最低托育時間為一小時<br>
-每30分鐘為預約單位<br>
-預約須經保母審核<br>
-目前為功能測試版
+<div class="brand">
+  <div style="font-size:60px">🐑☀️</div>
+  <h1>日日育兒</h1>
+  <p>日日陪伴・日日成長</p>
 </div>
 
-<label for="date">預約日期</label>
-<select id="date">
-<option value="">讀取開放日期中...</option>
-</select>
+<form id="bookingForm">
 
-<div id="availability" class="info" style="margin-top:16px">
-請選擇預約日期
+<section class="card">
+<h2>🌷 線上托育預約</h2>
+<p class="hint">
+歡迎使用日日育兒線上預約服務，
+請填寫以下資料，預約須經保母確認後才正式成立。
+</p>
+
+<label>孩子姓名 <span class="required">*</span></label>
+<input id="child" required placeholder="請輸入孩子姓名">
+
+<label>孩子出生日期 <span class="required">*</span></label>
+<input type="date" id="birthday" required>
+
+<div class="age" id="ageResult">
+請選擇孩子出生日期及托育日期
 </div>
 
-<label for="age">幼兒年齡</label>
-<select id="age">
-<option value="under2">未滿2歲</option>
-<option value="over2">滿2歲</option>
+<label>家長姓名 <span class="required">*</span></label>
+<input id="parent" required placeholder="請輸入家長姓名">
+
+<label>聯絡電話 <span class="required">*</span></label>
+<input type="tel" id="phone" required placeholder="09xxxxxxxx">
+
+<label>是否曾經接受日日育兒托育？ <span class="required">*</span></label>
+<select id="experience" required>
+<option value="">請選擇</option>
+<option>是</option>
+<option>否，第一次預約</option>
 </select>
 
-<label for="start">開始時間</label>
-<select id="start"></select>
+</section>
 
-<label for="end">結束時間</label>
-<select id="end"></select>
+<section class="card">
+<h2>📅 預約時間</h2>
 
-<div class="health-box">
-<h3>🌻 幼兒健康狀況</h3>
+<label>托育日期 <span class="required">*</span></label>
+<input type="date" id="date" required>
 
-<label for="health">
-孩子近一週是否有生病？
-<span class="required">＊必填</span>
-</label>
+<label>開始時間 <span class="required">*</span></label>
+<input type="time" id="start" step="1800" required>
 
+<label>結束時間 <span class="required">*</span></label>
+<input type="time" id="end" step="1800" required>
+
+<p class="hint">
+最低1小時起托，之後以30分鐘為計費單位。
+<br>
+116年1月1日起，每小時205元。
+</p>
+
+<div class="price">
+預估托育費用
+<strong id="total">NT$ 0</strong>
+<div id="duration" class="hint">請選擇托育時間</div>
+</div>
+
+</section>
+
+<section class="card">
+<h2>🧸 健康與照護資訊</h2>
+
+<label>孩子近一週是否曾經生病？ <span class="required">*</span></label>
 <select id="health" required>
-<option value="">請選擇健康狀況</option>
-<option value="no">否，身體健康</option>
-<option value="recovered">是，目前已康復</option>
-<option value="sick">是，目前仍有症狀</option>
+<option value="">請選擇</option>
+<option>否，無不適症狀</option>
+<option>是，目前已康復</option>
+<option>是，目前仍有症狀</option>
 </select>
 
-<div id="healthDetailBox" hidden>
-<label for="healthDetail">
-請說明症狀及目前恢復情況
-<span class="required">＊必填</span>
-</label>
-<textarea id="healthDetail"
-maxlength="300"
-placeholder="例如：曾有發燒、咳嗽、流鼻水、腸病毒、嘔吐或腹瀉等症狀，以及目前恢復情況。"></textarea>
-</div>
+<label>近期症狀或就醫情形</label>
+<textarea id="symptoms" placeholder="如有發燒、咳嗽、流鼻水、腹瀉、紅疹等，請詳細說明"></textarea>
+
+<label>是否有食物或藥物過敏？ <span class="required">*</span></label>
+<select id="allergy" required>
+<option value="">請選擇</option>
+<option>無</option>
+<option>有</option>
+</select>
+
+<label>過敏項目及特殊照護需求</label>
+<textarea id="care" placeholder="如食物過敏、用餐習慣、午睡習慣等"></textarea>
+
+<label>其他備註</label>
+<textarea id="note" placeholder="其他想告訴保母的事情"></textarea>
+
+</section>
+
+<section class="card">
+<h2>💛 預約須知</h2>
 
 <div class="notice">
-為維護所有托育幼兒的健康，請家長如實填寫。若孩子仍有傳染風險或身體不適，保母將視情況評估是否收托。預約後若健康狀況有變化，請主動告知保母。
-<br><br>
-目前為測試版，請勿填寫真實幼兒健康資料。
-</div>
-</div>
-
-<div class="total" id="total">
-托育 0 小時｜$0
+① 本服務為臨時托育，非長期托育。<br>
+② 最低預約時間為1小時。<br>
+③ 臨時托育無托育補助。<br>
+④ 如孩子有身體不適，請主動告知。<br>
+⑤ 是否接受托育，須依孩子健康狀況及當日名額評估。<br>
+⑥ 填寫表單不代表預約成功，須經保母確認。
 </div>
 
-<button id="submit" disabled>測試預約</button>
-<p id="message"></p>
-</div>
+<label class="agree">
+<input type="checkbox" required>
+<span>我已閱讀並同意上述預約須知。</span>
+</label>
 
-<div class="footer">
-<a href="index.html">返回日日育兒首頁</a>
-</div>
+<button type="submit">產生預約資料</button>
+</section>
+
+</form>
+
+<section class="card" id="result">
+<h2>💌 您的預約資料</h2>
+
+<textarea id="summary" readonly style="min-height:350px"></textarea>
+
+<button type="button" onclick="copyBooking()">
+複製預約資料
+</button>
+
+<button type="button" class="secondary" onclick="sendLine()">
+開啟 LINE 分享
+</button>
+
+<p class="hint">
+請將預約資料傳送至日日育兒官方LINE，
+等待保母確認。
+</p>
+</section>
+
+<footer>
+🐑 日日育兒｜居家臨時托育<br>
+日日陪伴・日日成長
+</footer>
+
 </main>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+<script>
+const $ = id => document.getElementById(id);
 
-const firebaseConfig={
-apiKey:"AIzaSyCt3327hDZadWvrujMoKLQHp0-qPDcAy1c",
-authDomain:"riri-childcare.firebaseapp.com",
-projectId:"riri-childcare",
-storageBucket:"riri-childcare.firebasestorage.app",
-messagingSenderId:"892768205011",
-appId:"1:892768205011:web:6958e92ecad32a26977c26"
-};
+const now = new Date();
+const today = now.getFullYear() + "-" +
+String(now.getMonth()+1).padStart(2,"0") + "-" +
+String(now.getDate()).padStart(2,"0");
 
-const app=initializeApp(firebaseConfig);
-const db=getFirestore(app);
-const $=id=>document.getElementById(id);
-const schedules=new Map();
+$("date").min = today;
+$("birthday").max = today;
 
-function time(m){
-return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+let fee = 0;
+let hours = 0;
+let ageGroup = "";
+
+function calculateAge(){
+  const birthday = $("birthday").value;
+  const bookingDate = $("date").value;
+
+  if(!birthday || !bookingDate){
+    ageGroup = "";
+    return;
+  }
+
+  const birth = new Date(birthday+"T00:00:00");
+  const target = new Date(bookingDate+"T00:00:00");
+
+  let months =
+    (target.getFullYear()-birth.getFullYear())*12 +
+    target.getMonth()-birth.getMonth();
+
+  if(target.getDate()<birth.getDate()){
+    months--;
+  }
+
+  if(months<0){
+    ageGroup = "";
+    $("ageResult").textContent="請確認出生日期";
+    return;
+  }
+
+  const years = Math.floor(months/12);
+  const remaining = months%12;
+
+  ageGroup = months<24 ? "未滿2歲" : "滿2歲以上";
+
+  $("ageResult").textContent =
+    "托育當日年齡："+years+"歲"+
+    remaining+"個月｜"+ageGroup;
 }
 
-function today(){
-return new Intl.DateTimeFormat("sv-SE",{
-timeZone:"Asia/Taipei",
-year:"numeric",
-month:"2-digit",
-day:"2-digit"
-}).format(new Date());
+function calculatePrice(){
+  fee=0;
+  hours=0;
+
+  const start=$("start").value;
+  const end=$("end").value;
+
+  $("total").textContent="NT$ 0";
+
+  if(!start || !end){
+    $("duration").textContent="請選擇托育時間";
+    return;
+  }
+
+  const s=start.split(":").map(Number);
+  const e=end.split(":").map(Number);
+
+  const minutes=(e[0]*60+e[1])-(s[0]*60+s[1]);
+
+  if(minutes<60){
+    $("duration").textContent="最低須預約1小時";
+    return;
+  }
+
+  if(minutes%30!==0){
+    $("duration").textContent="請以30分鐘為單位預約";
+    return;
+  }
+
+  hours=minutes/60;
+
+  const rate=$("date").value &&
+  $("date").value<"2027-01-01" ? 196 : 205;
+
+  fee=Math.ceil(hours*rate);
+
+  $("total").textContent="NT$ "+fee.toLocaleString();
+  $("duration").textContent=
+    "托育時數："+hours+"小時｜每小時"+rate+"元";
 }
 
-function addOption(el,value,label){
-el.add(new Option(label,value));
-}
+$("birthday").addEventListener("change",calculateAge);
 
-async function loadDates(){
-$("date").replaceChildren();
-schedules.clear();
-addOption($("date"),"","請選擇日期");
-
-try{
-const snap=await getDocs(collection(db,"schedules"));
-
-snap.docs.sort((a,b)=>a.id.localeCompare(b.id)).forEach(d=>{
-const s=d.data();
-
-if(d.id>=today() &&
-s.open===true &&
-Number.isInteger(s.start) &&
-Number.isInteger(s.end) &&
-s.start>=0 &&
-s.end<=1440 &&
-s.end-s.start>=60 &&
-(s.under2>0 || s.over2>0)){
-
-schedules.set(d.id,s);
-addOption($("date"),d.id,d.id);
-}
+$("date").addEventListener("change",()=>{
+  calculateAge();
+  calculatePrice();
 });
 
-if(!schedules.size){
-$("availability").textContent="目前尚無開放預約日期";
+$("start").addEventListener("input",calculatePrice);
+$("end").addEventListener("input",calculatePrice);
+
+$("bookingForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  calculateAge();
+  calculatePrice();
+
+  if(!ageGroup){
+    alert("請確認孩子出生日期及托育日期");
+    return;
+  }
+
+  if(hours<1){
+    alert("請確認托育時間，最低1小時起托，並以30分鐘為單位");
+    return;
+  }
+
+  if($("health").value!=="否，無不適症狀" &&
+     !$("symptoms").value.trim()){
+    alert("請填寫近期症狀或就醫情形");
+    return;
+  }
+
+  if($("allergy").value==="有" &&
+     !$("care").value.trim()){
+    alert("請填寫過敏項目");
+    return;
+  }
+
+  const message=[
+    "🐑 日日育兒｜臨托預約",
+    "",
+    "【孩子基本資料】",
+    "孩子姓名："+$("child").value,
+    "出生日期："+$("birthday").value,
+    "年齡分類："+ageGroup,
+    "家長姓名："+$("parent").value,
+    "聯絡電話："+$("phone").value,
+    "托育經驗："+$("experience").value,
+    "",
+    "【預約資訊】",
+    "托育日期："+$("date").value,
+    "開始時間："+$("start").value,
+    "結束時間："+$("end").value,
+    "托育時數："+hours+"小時",
+    "預估費用：NT$ "+fee,
+    "",
+    "【健康與照護】",
+    "近一週健康狀況："+$("health").value,
+    "近期症狀："+($("symptoms").value||"無"),
+    "過敏情形："+$("allergy").value,
+    "照護需求："+($("care").value||"無"),
+    "其他備註："+($("note").value||"無"),
+    "",
+    "已閱讀並同意預約須知。",
+    "等待保母確認預約。"
+  ].join("\n");
+
+  $("summary").value=message;
+  $("result").style.display="block";
+  $("result").scrollIntoView({behavior:"smooth"});
+});
+
+async function copyBooking(){
+  try{
+    await navigator.clipboard.writeText($("summary").value);
+    alert("已複製預約資料，請貼到日日育兒官方LINE");
+  }catch{
+    $("summary").focus();
+    $("summary").select();
+    alert("請長按預約資料並選擇複製");
+  }
 }
 
-}catch(e){
-$("availability").textContent="讀取失敗，請稍後重試。";
-console.error(e);
+function sendLine(){
+  const text=encodeURIComponent($("summary").value);
+  window.location.href="https://line.me/R/share?text="+text;
 }
-}
-
-function updateDate(){
-const s=schedules.get($("date").value);
-
-$("start").replaceChildren();
-$("end").replaceChildren();
-$("message").textContent="";
-
-if(!s){
-$("availability").textContent="請選擇開放日期";
-calculate();
-return;
-}
-
-$("availability").innerText=
-"服務時間："+time(s.start)+"～"+time(s.end)+
-"\n未滿2歲設定名額："+s.under2+" 位"+
-"\n滿2歲設定名額："+s.over2+" 位";
-
-for(let m=s.start;m<=s.end-60;m+=30){
-addOption($("start"),m,time(m));
-}
-
-updateEnd();
-}
-
-function updateEnd(){
-const s=schedules.get($("date").value);
-$("end").replaceChildren();
-
-if(s && $("start").value!==""){
-const start=Number($("start").value);
-
-for(let m=start+60;m<=s.end;m+=30){
-addOption($("end"),m,time(m));
-}
-}
-
-calculate();
-}
-
-function updateHealth(){
-const needsDetail=
-$("health").value==="recovered" ||
-$("health").value==="sick";
-
-$("healthDetailBox").hidden=!needsDetail;
-$("healthDetail").required=needsDetail;
-
-if(!needsDetail){
-$("healthDetail").value="";
-}
-
-calculate();
-}
-
-function calculate(){
-const s=schedules.get($("date").value);
-
-const start=Number($("start").value);
-const end=Number($("end").value);
-
-const hours=
-$("start").value!=="" &&
-$("end").value!==""?
-Math.max(0,(end-start)/60):0;
-
-const rate=$("date").value<"2027-01-01"?196:205;
-
-$("total").textContent=
-"托育 "+hours+" 小時｜$"+
-(hours*rate).toFixed(2).replace(/\.00$/,"");
-
-const health=$("health").value;
-
-const healthValid=
-health==="no" ||
-((health==="recovered" || health==="sick") &&
-$("healthDetail").value.trim().length>0);
-
-const valid=!!s &&
-$("date").value>=today() &&
-$("start").value!=="" &&
-$("end").value!=="" &&
-start>=s.start &&
-end<=s.end &&
-hours>=1 &&
-(end-start)%30===0 &&
-Number(s[$("age").value])>0 &&
-healthValid;
-
-$("submit").disabled=!valid;
-
-if(s && !(s[$("age").value]>0)){
-$("message").textContent=
-"此年齡區間目前未開放名額";
-}else if(s && !healthValid){
-$("message").textContent=
-"請完整填寫幼兒健康狀況";
-}else{
-$("message").textContent="";
-}
-}
-
-$("date").onchange=updateDate;
-$("start").onchange=updateEnd;
-$("end").onchange=calculate;
-$("age").onchange=calculate;
-$("health").onchange=updateHealth;
-$("healthDetail").oninput=calculate;
-
-$("submit").onclick=()=>{
-calculate();
-
-if(!$("submit").disabled){
-$("message").textContent=
-"測試成功！尚未送出正式預約。";
-
-if($("health").value==="sick"){
-$("message").textContent+=
-" 幼兒健康狀況須經保母評估。";
-}
-}
-};
-
-loadDates();
 </script>
+
 </body>
 </html>
