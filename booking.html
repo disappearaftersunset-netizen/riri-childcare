@@ -7,52 +7,44 @@
 <title>日日育兒｜線上預約</title>
 
 <style>
-  
-.brand{
-  background:url("./logo.jpg") center no-repeat;
-  background-size:contain;
-  height:300px;
-}
-.brand > *{
-  display:none;
-}
-
-input[type="date"],
-input[type="time"]{
-  display:block;
-  width:100%;
-  max-width:100%;
-  min-width:0;
-  box-sizing:border-box;
-  -webkit-appearance:none;
-  appearance:none;
-}
-
 *{box-sizing:border-box}
+
 body{
   margin:0;
   background:#fff8e8;
   color:#88603c;
   font-family:system-ui,sans-serif;
 }
+
 main{
   max-width:480px;
   margin:auto;
   padding:20px;
 }
+
 .brand{
+  background:url("./logo.jpg") center no-repeat;
+  background-size:contain;
+  height:300px;
   text-align:center;
   padding:24px 0;
 }
+
+.brand > *{
+  display:none;
+}
+
 .brand h1{
   font-size:32px;
   letter-spacing:4px;
   margin:10px 0;
 }
+
 .brand p{
   font-size:14px;
   letter-spacing:2px;
 }
+
 .card{
   background:white;
   border-radius:24px;
@@ -60,16 +52,19 @@ main{
   margin-bottom:18px;
   box-shadow:0 4px 16px #88603c0c;
 }
+
 h2{
   text-align:center;
   font-size:22px;
   margin-top:0;
 }
+
 label{
   display:block;
   font-weight:bold;
   margin:18px 0 8px;
 }
+
 input,select,textarea{
   width:100%;
   min-width:0;
@@ -81,18 +76,36 @@ input,select,textarea{
   font-family:inherit;
   font-size:16px;
 }
+
+input[type="date"]{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  -webkit-appearance:none;
+  appearance:none;
+}
+
+select:disabled{
+  opacity:0.5;
+}
+
 textarea{
   min-height:90px;
   resize:vertical;
 }
+
 .required{
   color:#d87979;
 }
+
 .hint{
   font-size:13px;
   line-height:1.8;
   color:#a58a70;
 }
+
 .age{
   background:#f5edda;
   padding:12px;
@@ -100,6 +113,7 @@ textarea{
   margin-top:10px;
   font-size:14px;
 }
+
 .price{
   background:#fff0cf;
   border-radius:18px;
@@ -107,15 +121,18 @@ textarea{
   text-align:center;
   margin-top:20px;
 }
+
 .price strong{
   display:block;
   font-size:30px;
   margin-top:8px;
 }
+
 .notice{
   font-size:14px;
   line-height:1.9;
 }
+
 .agree{
   display:flex;
   align-items:flex-start;
@@ -123,11 +140,13 @@ textarea{
   font-size:14px;
   line-height:1.6;
 }
+
 .agree input{
   width:20px;
   height:20px;
   flex-shrink:0;
 }
+
 button{
   width:100%;
   border:none;
@@ -140,15 +159,18 @@ button{
   margin-top:18px;
   cursor:pointer;
 }
+
 .secondary{
   background:#b99a7a;
 }
+
 footer{
   text-align:center;
   font-size:13px;
   line-height:1.8;
   padding:20px 0;
 }
+
 #result{
   display:none;
 }
@@ -168,6 +190,7 @@ footer{
 
 <section class="card">
 <h2>🌷 線上托育預約</h2>
+
 <p class="hint">
 歡迎使用日日育兒線上預約服務，
 請填寫以下資料，預約須經保母確認後才正式成立。
@@ -205,14 +228,18 @@ footer{
 <input type="date" id="date" required>
 
 <label>開始時間 <span class="required">*</span></label>
-<input type="time" id="start" step="1800" required>
+<select id="start" required>
+<option value="">請選擇開始時間</option>
+</select>
 
 <label>結束時間 <span class="required">*</span></label>
-<input type="time" id="end" step="1800" required>
+<select id="end" required disabled>
+<option value="">請先選擇開始時間</option>
+</select>
 
 <p class="hint">
-最低1小時起托，之後以30分鐘為計費單位。
-<br>
+服務時間：08:00～16:00。<br>
+最低1小時起托，之後以30分鐘為計費單位。<br>
 116年1月1日起，每小時205元。
 </p>
 
@@ -305,6 +332,7 @@ footer{
 const $ = id => document.getElementById(id);
 
 const now = new Date();
+
 const today = now.getFullYear() + "-" +
 String(now.getMonth()+1).padStart(2,"0") + "-" +
 String(now.getDate()).padStart(2,"0");
@@ -316,20 +344,74 @@ let fee = 0;
 let hours = 0;
 let ageGroup = "";
 
-function calculateAge(){
-  const birthday = $("birthday").value;
-  const bookingDate = $("date").value;
+function formatTime(minutes){
+  return String(Math.floor(minutes/60)).padStart(2,"0")
+  + ":" +
+  String(minutes%60).padStart(2,"0");
+}
 
-  if(!birthday || !bookingDate){
-    ageGroup = "";
+function toMinutes(time){
+  const [h,m]=time.split(":").map(Number);
+  return h*60+m;
+}
+
+// 開始時間：08:00～15:00
+for(let m=480; m<=900; m+=30){
+  const time=formatTime(m);
+  $("start").add(new Option(time,time));
+}
+
+// 自動產生結束時間
+function updateEndTimes(){
+  const oldEnd=$("end").value;
+
+  $("end").innerHTML="";
+
+  if(!$("start").value){
+    $("end").add(
+      new Option("請先選擇開始時間","")
+    );
+    $("end").disabled=true;
     return;
   }
 
-  const birth = new Date(birthday+"T00:00:00");
-  const target = new Date(bookingDate+"T00:00:00");
+  $("end").disabled=false;
 
-  let months =
-    (target.getFullYear()-birth.getFullYear())*12 +
+  $("end").add(
+    new Option("請選擇結束時間","")
+  );
+
+  const earliest=toMinutes($("start").value)+60;
+
+  for(let m=earliest; m<=960; m+=30){
+    const time=formatTime(m);
+    $("end").add(new Option(time,time));
+  }
+
+  if([...$("end").options].some(o=>o.value===oldEnd)){
+    $("end").value=oldEnd;
+  }
+}
+
+updateEndTimes();
+
+// 自動計算年齡
+function calculateAge(){
+  const birthday=$("birthday").value;
+  const bookingDate=$("date").value;
+
+  if(!birthday || !bookingDate){
+    ageGroup="";
+    $("ageResult").textContent=
+      "請選擇孩子出生日期及托育日期";
+    return;
+  }
+
+  const birth=new Date(birthday+"T00:00:00");
+  const target=new Date(bookingDate+"T00:00:00");
+
+  let months=
+    (target.getFullYear()-birth.getFullYear())*12+
     target.getMonth()-birth.getMonth();
 
   if(target.getDate()<birth.getDate()){
@@ -337,39 +419,52 @@ function calculateAge(){
   }
 
   if(months<0){
-    ageGroup = "";
+    ageGroup="";
     $("ageResult").textContent="請確認出生日期";
     return;
   }
 
-  const years = Math.floor(months/12);
-  const remaining = months%12;
+  const years=Math.floor(months/12);
+  const remaining=months%12;
 
-  ageGroup = months<24 ? "未滿2歲" : "滿2歲以上";
+  ageGroup=months<24 ? "未滿2歲" : "滿2歲以上";
 
-  $("ageResult").textContent =
+  $("ageResult").textContent=
     "托育當日年齡："+years+"歲"+
     remaining+"個月｜"+ageGroup;
 }
 
+// 自動計算托育費用
 function calculatePrice(){
   fee=0;
   hours=0;
 
   const start=$("start").value;
   const end=$("end").value;
+  const date=$("date").value;
 
   $("total").textContent="NT$ 0";
+
+  if(!date){
+    $("duration").textContent="請先選擇托育日期";
+    return;
+  }
 
   if(!start || !end){
     $("duration").textContent="請選擇托育時間";
     return;
   }
 
-  const s=start.split(":").map(Number);
-  const e=end.split(":").map(Number);
+  const s=toMinutes(start);
+  const e=toMinutes(end);
+  const minutes=e-s;
 
-  const minutes=(e[0]*60+e[1])-(s[0]*60+s[1]);
+  if(s<480 || s>900 || e>960 ||
+     s%30!==0 || e%30!==0){
+    $("duration").textContent=
+      "請選擇08:00～16:00內的有效時段";
+    return;
+  }
 
   if(minutes<60){
     $("duration").textContent="最低須預約1小時";
@@ -377,18 +472,19 @@ function calculatePrice(){
   }
 
   if(minutes%30!==0){
-    $("duration").textContent="請以30分鐘為單位預約";
+    $("duration").textContent=
+      "請以30分鐘為單位預約";
     return;
   }
 
   hours=minutes/60;
 
-  const rate=$("date").value &&
-  $("date").value<"2027-01-01" ? 196 : 205;
+  const rate=date<"2027-01-01" ? 196 : 205;
 
   fee=Math.ceil(hours*rate);
 
   $("total").textContent="NT$ "+fee.toLocaleString();
+
   $("duration").textContent=
     "托育時數："+hours+"小時｜每小時"+rate+"元";
 }
@@ -400,9 +496,23 @@ $("date").addEventListener("change",()=>{
   calculatePrice();
 });
 
-$("start").addEventListener("input",calculatePrice);
-$("end").addEventListener("input",calculatePrice);
+$("start").addEventListener("change",()=>{
+  updateEndTimes();
+  calculatePrice();
+});
 
+$("end").addEventListener("change",calculatePrice);
+
+// 修改表單後隱藏舊的預約資料
+$("bookingForm").addEventListener("input",()=>{
+  $("result").style.display="none";
+});
+
+$("bookingForm").addEventListener("change",()=>{
+  $("result").style.display="none";
+});
+
+// 產生預約資料
 $("bookingForm").addEventListener("submit",function(e){
   e.preventDefault();
 
