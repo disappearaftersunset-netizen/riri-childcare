@@ -27,7 +27,7 @@ display:block;
 font-weight:bold;
 margin:18px 0 8px;
 }
-input,select{
+input,select,textarea{
 width:100%;
 min-width:0;
 padding:14px;
@@ -35,7 +35,12 @@ border:1px solid #e4d2b8;
 border-radius:12px;
 background:#fffcf6;
 color:#88603c;
+font-family:inherit;
 font-size:16px;
+}
+textarea{
+min-height:110px;
+resize:vertical;
 }
 button{
 width:100%;
@@ -64,6 +69,24 @@ font-size:22px;
 font-weight:bold;
 margin-top:20px;
 }
+.health-box{
+margin-top:24px;
+padding:16px;
+background:#fff8ed;
+border:1px solid #eddbbf;
+border-radius:16px;
+}
+.health-box h3{
+margin:0 0 12px;
+font-size:19px;
+}
+.notice{
+font-size:13px;
+line-height:1.8;
+margin-top:12px;
+}
+.required{color:#b66c56}
+[hidden]{display:none!important}
 #message{text-align:center;line-height:1.7}
 a{color:#88603c}
 .footer{text-align:center}
@@ -74,8 +97,12 @@ a{color:#88603c}
 <img class="logo" src="logo.jpg" alt="日日育兒">
 <div class="card">
 <h1>🌻 臨時托育預約</h1>
+
 <div class="info">
-托育費用：$205／小時<br>
+115年托育費用：$196／小時<br>
+116年起：$205／小時<br>
+最低托育時間為一小時<br>
+每30分鐘為預約單位<br>
 預約須經保母審核<br>
 目前為功能測試版
 </div>
@@ -100,6 +127,38 @@ a{color:#88603c}
 
 <label for="end">結束時間</label>
 <select id="end"></select>
+
+<div class="health-box">
+<h3>🌻 幼兒健康狀況</h3>
+
+<label for="health">
+孩子近一週是否有生病？
+<span class="required">＊必填</span>
+</label>
+
+<select id="health" required>
+<option value="">請選擇健康狀況</option>
+<option value="no">否，身體健康</option>
+<option value="recovered">是，目前已康復</option>
+<option value="sick">是，目前仍有症狀</option>
+</select>
+
+<div id="healthDetailBox" hidden>
+<label for="healthDetail">
+請說明症狀及目前恢復情況
+<span class="required">＊必填</span>
+</label>
+<textarea id="healthDetail"
+maxlength="300"
+placeholder="例如：曾有發燒、咳嗽、流鼻水、腸病毒、嘔吐或腹瀉等症狀，以及目前恢復情況。"></textarea>
+</div>
+
+<div class="notice">
+為維護所有托育幼兒的健康，請家長如實填寫。若孩子仍有傳染風險或身體不適，保母將視情況評估是否收托。預約後若健康狀況有變化，請主動告知保母。
+<br><br>
+目前為測試版，請勿填寫真實幼兒健康資料。
+</div>
+</div>
 
 <div class="total" id="total">
 托育 0 小時｜$0
@@ -151,24 +210,33 @@ el.add(new Option(label,value));
 
 async function loadDates(){
 $("date").replaceChildren();
+schedules.clear();
 addOption($("date"),"","請選擇日期");
+
 try{
 const snap=await getDocs(collection(db,"schedules"));
+
 snap.docs.sort((a,b)=>a.id.localeCompare(b.id)).forEach(d=>{
 const s=d.data();
-if(d.id>=today() && s.open===true &&
+
+if(d.id>=today() &&
+s.open===true &&
 Number.isInteger(s.start) &&
 Number.isInteger(s.end) &&
-s.start>=0 && s.end<=1440 &&
-s.end>s.start &&
+s.start>=0 &&
+s.end<=1440 &&
+s.end-s.start>=60 &&
 (s.under2>0 || s.over2>0)){
+
 schedules.set(d.id,s);
 addOption($("date"),d.id,d.id);
 }
 });
+
 if(!schedules.size){
 $("availability").textContent="目前尚無開放預約日期";
 }
+
 }catch(e){
 $("availability").textContent="讀取失敗，請稍後重試。";
 console.error(e);
@@ -177,6 +245,7 @@ console.error(e);
 
 function updateDate(){
 const s=schedules.get($("date").value);
+
 $("start").replaceChildren();
 $("end").replaceChildren();
 $("message").textContent="";
@@ -192,59 +261,112 @@ $("availability").innerText=
 "\n未滿2歲設定名額："+s.under2+" 位"+
 "\n滿2歲設定名額："+s.over2+" 位";
 
-for(let m=s.start;m<s.end;m+=30){
+for(let m=s.start;m<=s.end-60;m+=30){
 addOption($("start"),m,time(m));
 }
+
 updateEnd();
 }
 
 function updateEnd(){
 const s=schedules.get($("date").value);
 $("end").replaceChildren();
+
 if(s && $("start").value!==""){
 const start=Number($("start").value);
-for(let m=start+30;m<=s.end;m+=30){
+
+for(let m=start+60;m<=s.end;m+=30){
 addOption($("end"),m,time(m));
 }
-if((s.end-start)%30!==0){
-addOption($("end"),s.end,time(s.end));
 }
+
+calculate();
 }
+
+function updateHealth(){
+const needsDetail=
+$("health").value==="recovered" ||
+$("health").value==="sick";
+
+$("healthDetailBox").hidden=!needsDetail;
+$("healthDetail").required=needsDetail;
+
+if(!needsDetail){
+$("healthDetail").value="";
+}
+
 calculate();
 }
 
 function calculate(){
 const s=schedules.get($("date").value);
-const hours=Math.max(0,
-(Number($("end").value)-Number($("start").value))/60);
+
+const start=Number($("start").value);
+const end=Number($("end").value);
+
+const hours=
+$("start").value!=="" &&
+$("end").value!==""?
+Math.max(0,(end-start)/60):0;
+
 const rate=$("date").value<"2027-01-01"?196:205;
+
 $("total").textContent=
-"托育 "+hours+" 小時｜$"+(hours*rate).toFixed(2).replace(/\.00$/,"");
+"托育 "+hours+" 小時｜$"+
+(hours*rate).toFixed(2).replace(/\.00$/,"");
+
+const health=$("health").value;
+
+const healthValid=
+health==="no" ||
+((health==="recovered" || health==="sick") &&
+$("healthDetail").value.trim().length>0);
 
 const valid=!!s &&
 $("date").value>=today() &&
 $("start").value!=="" &&
 $("end").value!=="" &&
-hours>0 &&
-Number(s[$("age").value])>0;
+start>=s.start &&
+end<=s.end &&
+hours>=1 &&
+(end-start)%30===0 &&
+Number(s[$("age").value])>0 &&
+healthValid;
 
 $("submit").disabled=!valid;
+
+if(s && !(s[$("age").value]>0)){
 $("message").textContent=
-s && !(s[$("age").value]>0)?
-"此年齡區間目前未開放名額":"";
+"此年齡區間目前未開放名額";
+}else if(s && !healthValid){
+$("message").textContent=
+"請完整填寫幼兒健康狀況";
+}else{
+$("message").textContent="";
+}
 }
 
 $("date").onchange=updateDate;
 $("start").onchange=updateEnd;
 $("end").onchange=calculate;
 $("age").onchange=calculate;
+$("health").onchange=updateHealth;
+$("healthDetail").oninput=calculate;
+
 $("submit").onclick=()=>{
 calculate();
+
 if(!$("submit").disabled){
 $("message").textContent=
 "測試成功！尚未送出正式預約。";
+
+if($("health").value==="sick"){
+$("message").textContent+=
+" 幼兒健康狀況須經保母評估。";
+}
 }
 };
+
 loadDates();
 </script>
 </body>
