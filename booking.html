@@ -1,0 +1,153 @@
+ <!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日日育兒｜線上預約</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#fff8e8;
+color:#88603c;
+font-family:system-ui,sans-serif;
+}
+main{max-width:480px;margin:auto;padding:20px}
+.logo{display:block;width:75%;margin:0 auto 20px}
+.card{
+background:white;
+border-radius:24px;
+padding:24px;
+margin-bottom:18px;
+box-shadow:0 4px 18px #88603c0d;
+}
+h2,h3,p{text-align:center}
+label{display:block;margin:16px 0 6px;font-weight:bold}
+input,select,textarea{
+width:100%;
+padding:12px;
+border:1px solid #e5d4bd;
+border-radius:12px;
+background:#fffdf8;
+color:#88603c;
+font-size:16px;
+}
+button{
+width:100%;
+padding:15px;
+margin-top:18px;
+border:0;
+border-radius:14px;
+background:#efd09c;
+color:#704d2d;
+font-size:17px;
+font-weight:bold;
+}
+.notice{
+background:#fff4df;
+padding:14px;
+border-radius:12px;
+line-height:1.8;
+font-size:14px;
+}
+.total{
+text-align:center;
+background:#fff4df;
+padding:18px;
+border-radius:14px;
+margin-top:20px;
+font-size:22px;
+font-weight:bold;
+}
+a{color:#88603c}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="logo.jpg" alt="日日育兒">
+<section class="card">
+<h2>臨時托育預約</h2>
+<div class="notice">
+🌻 服務時間：08:00～16:00<br>
+🌻 請提前兩天預約<br>
+🌻 最低托育時間為一小時<br>
+🌻 每30分鐘為預約單位<br>
+🌻 116年起每小時205元<br>
+🌻 預約須經保母審核
+</div>
+<p>目前為功能測試版，尚未開放正式預約。</p>
+<form id="booking">
+<label for="date">預約日期</label>
+<input type="date" id="date" required>
+
+<label for="start">開始時間</label>
+<select id="start" required></select>
+
+<label for="end">結束時間</label>
+<select id="end" required></select>
+
+<div class="total" id="total"></div>
+
+<button type="submit">測試預約</button>
+</form>
+<p id="result" role="status"></p>
+</section>
+<p><a href="index.html">返回日日育兒首頁</a></p>
+</main>
+<script>
+const date=document.getElementById("date");
+const start=document.getElementById("start");
+const end=document.getElementById("end");
+const total=document.getElementById("total");
+const result=document.getElementById("result");
+
+const now=new Date();
+const parts=new Intl.DateTimeFormat("en-CA",{
+timeZone:"Asia/Taipei",
+year:"numeric",month:"2-digit",day:"2-digit"
+}).formatToParts(now);
+const part=t=>parts.find(p=>p.type===t).value;
+const minDate=new Date(Date.UTC(
+Number(part("year")),
+Number(part("month"))-1,
+Number(part("day"))+2
+));
+date.min=minDate.toISOString().slice(0,10);
+date.value=date.min;
+
+function time(m){
+return String(Math.floor(m/60)).padStart(2,"0")
++":"+String(m%60).padStart(2,"0");
+}
+for(let m=480;m<=900;m+=30){
+start.add(new Option(time(m),m));
+}
+function updateEnd(){
+end.innerHTML="";
+for(let m=Number(start.value)+60;m<=960;m+=30){
+end.add(new Option(time(m),m));
+}
+calculate();
+}
+function calculate(){
+const hours=(Number(end.value)-Number(start.value))/60;
+const rate=date.value<"2027-01-01"?196:205;
+const price=Math.round(hours*rate);
+total.textContent="托育 "+hours+" 小時｜$"+price;
+result.textContent="";
+}
+start.addEventListener("change",updateEnd);
+end.addEventListener("change",calculate);
+date.addEventListener("change",calculate);
+document.getElementById("booking").addEventListener("submit",e=>{
+e.preventDefault();
+if(date.value<date.min||Number(end.value)-Number(start.value)<60){
+result.textContent="請確認預約日期及托育時間。";
+return;
+}
+result.textContent="測試成功！尚未送出正式預約。";
+});
+updateEnd();
+</script>
+</body>
+</html>
