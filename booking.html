@@ -1,27 +1,1483 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>日日育兒｜線上預約</title><style>*{box-sizing:border-box}body{margin:0;background:#fff8e8;color:#88603c;font-family:system-ui,sans-serif}main{max-width:480px;margin:auto;padding:20px}.logo{display:block;width:75%;margin:0 auto 20px}.card{background:white;border-radius:24px;padding:24px;margin-bottom:18px}h2,h3{text-align:center}label{display:block;font-weight:bold;margin:18px 0 8px}input,select,textarea{width:100%;min-width:0;max-width:100%;padding:14px;border:1px solid #e4d2b8;border-radius:12px;background:#fffcf6;color:#88603c;font:inherit;font-size:16px}input[type=date]{display:block;appearance:none;-webkit-appearance:none}textarea{min-height:90px}button{width:100%;padding:16px;border:0;border-radius:14px;background:#a9bb91;color:white;font:inherit;font-weight:bold;margin-top:16px}button:disabled{opacity:.5}.secondary{background:#b99a7a}.hint{font-size:13px;line-height:1.8}.price{background:#fff0cf;padding:20px;border-radius:18px;text-align:center}.price strong{display:block;font-size:30px}.agree{display:flex;gap:10px}.agree input{width:20px;flex-shrink:0}[hidden]{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}footer{text-align:center;font-size:13px}</style></head><body><main><img class="logo" src="logo.jpg" alt="日日育兒"><form id="form"><section class="card"><h2>🌷 線上托育預約</h2><p class="hint">預約須經保母確認後才正式成立。</p><label for="child">孩子姓名 *</label><input id="child" type="text" required maxlength="50"><label for="birthday">孩子出生日期 *</label><input id="birthday" type="date" required ><p id="age" class="hint"></p><label for="parent">家長姓名 *</label><input id="parent" type="text" required maxlength="50"><label for="phone">聯絡電話 *</label><input id="phone" type="tel" required pattern="09[0-9]{8}" placeholder="09xxxxxxxx"><label for="experience">是否曾接受日日育兒托育？ *</label><select id="experience" required><option value="">請選擇</option><option>是</option><option>否，第一次預約</option></select></section><section class="card"><h2>📅 預約時間</h2><label for="date">托育日期 *</label><input id="date" type="date" required ><p id="availability" role="status"></p><label for="start">開始時間 *</label><select id="start" required disabled></select><label for="end">結束時間 *</label><select id="end" required disabled></select><p class="hint">服務時間：08:00～16:00，依當日設定。最低1小時，每30分鐘計費。116年1月1日起每小時205元。</p><div class="price">預估托育費用<strong id="total">NT$ 0</strong><span id="duration"></span></div></section><section class="card"><h2>🧸 健康與照護資訊</h2><label for="health">近一週是否生病？ *</label><select id="health" required><option value="">請選擇</option><option>否，無不適症狀</option><option>是，目前已康復</option><option>是，目前仍有症狀</option></select><label for="symptoms">近期症狀或就醫情形</label><textarea id="symptoms" maxlength="1000"></textarea><label for="allergy">是否有食物或藥物過敏？ *</label><select id="allergy" required><option value="">請選擇</option><option>無</option><option>有</option></select><label for="care">過敏項目及特殊照護需求</label><textarea id="care" maxlength="1000"></textarea><label for="note">其他備註</label><textarea id="note" maxlength="1000"></textarea></section><section class="card"><h2>💛 預約須知</h2><p>① 本服務為臨時托育，非長期托育。<br>② 最低預約1小時。<br>③ 臨時托育無托育補助。<br>④ 身體不適請主動告知。<br>⑤ 依健康及名額評估是否收托。<br>⑥ 送出申請不代表預約成功。</p><p class="hint">資料將儲存於 Firebase，供保母聯絡、審核與照護使用。請勿填寫非必要的敏感資訊。</p><label class="agree"><input id="agreed" type="checkbox" required>我已閱讀並同意預約須知及上述資料用途。</label><button id="submit" disabled>送出預約申請</button><p id="message" role="status"></p></section></form><section class="card" id="result" hidden><h2>💌 已送出申請</h2><p>等待保母確認，尚未正式成立。</p><pre id="summary"></pre><button id="copy">複製預約資料</button><button id="line" class="secondary">開啟 LINE 分享</button><p class="hint">請確認分享對象為日日育兒官方 LINE。</p></section><footer>🐑 日日育兒｜日日陪伴・日日成長</footer></main><script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import {getAuth,signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,updateDoc,serverTimestamp,query,where,runTransaction} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyCt3327hDZadWvrujMoKLQHp0-qPDcAy1c",authDomain:"riri-childcare.firebaseapp.com",projectId:"riri-childcare",storageBucket:"riri-childcare.firebasestorage.app",messagingSenderId:"892768205011",appId:"1:892768205011:web:6958e92ecad32a26977c26"});
-const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),val=id=>$(id).value.trim();
-const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
-const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日日育兒｜線上預約</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#fff8e8;
+color:#88603c;
+font-family:system-ui,sans-serif
+}
+main{
+max-width:480px;
+margin:auto;
+padding:20px
+}
+.logo{
+display:block;
+width:75%;
+margin:0 auto 20px
+}
+.card{
+background:white;
+border-radius:24px;
+padding:24px;
+margin-bottom:18px
+}
+h1,h2,h3{text-align:center}
+h2{font-size:22px}
+label{
+display:block;
+font-weight:bold;
+margin:18px 0 8px
+}
+input,select,textarea{
+width:100%;
+min-width:0;
+max-width:100%;
+padding:14px;
+border:1px solid #e4d2b8;
+border-radius:12px;
+background:#fffcf6;
+color:#88603c;
+font:inherit;
+font-size:16px
+}
+input[type=date]{
+display:block;
+appearance:none;
+-webkit-appearance:none
+}
+textarea{min-height:90px}
+button{
+width:100%;
+padding:16px;
+border:0;
+border-radius:14px;
+background:#a9bb91;
+color:white;
+font:inherit;
+font-weight:bold;
+margin-top:16px;
+cursor:pointer
+}
+button:disabled{
+opacity:.5;
+cursor:default
+}
+.secondary{background:#b99a7a}
+.hint{
+font-size:13px;
+line-height:1.8
+}
+.reminder{
+background:#fff0cf;
+padding:18px;
+border-radius:18px;
+line-height:1.8;
+font-size:14px
+}
+.price{
+background:#fff0cf;
+padding:20px;
+border-radius:18px;
+text-align:center;
+margin-top:18px
+}
+.price strong{
+display:block;
+font-size:30px
+}
+.booking-number{
+background:#fff0cf;
+border-radius:18px;
+padding:20px;
+text-align:center
+}
+.booking-number strong{
+display:block;
+font-size:32px;
+letter-spacing:2px
+}
+.agree{
+display:flex;
+gap:10px;
+align-items:flex-start
+}
+.agree input{
+width:20px;
+flex-shrink:0
+}
+[hidden]{display:none!important}
+pre{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+font:inherit;
+line-height:1.8
+}
+footer{
+text-align:center;
+font-size:13px;
+line-height:1.8
+}
+p{line-height:1.8}
+.monthbar{
+display:flex;
+align-items:center;
+justify-content:space-between;
+margin:18px 0
+}
+.monthbar button{
+width:38px;
+margin:0;
+padding:9px;
+background:#f5eee4;
+color:#88603c
+}
+.calendar{
+display:grid;
+grid-template-columns:repeat(7,minmax(0,1fr));
+gap:5px
+}
+.weekday{
+text-align:center;
+font-size:13px;
+padding:8px 0
+}
+.day{
+position:relative;
+margin:0;
+padding:0;
+height:42px;
+border:2px solid transparent;
+border-radius:10px;
+font-size:15px
+}
+.day.open{
+background:#e5eddb;
+color:#59764b
+}
+.day.closed{
+background:#f4e5e1;
+color:#b17b71
+}
+.day.unavailable{
+background:#f3f0eb;
+color:#bcb1a4
+}
+.day.selected{
+background:#82996c;
+color:white;
+border-color:#59764b
+}
+.day:disabled{opacity:1}
+.legend{
+display:flex;
+justify-content:center;
+gap:12px;
+flex-wrap:wrap;
+font-size:12px;
+margin:14px 0
+}
+.dot{
+display:inline-block;
+width:10px;
+height:10px;
+border-radius:3px;
+margin-right:4px
+}
+.selected-date{
+text-align:center;
+background:#fff4df;
+padding:12px;
+border-radius:12px;
+font-weight:bold;
+margin:16px 0
+}
+.timegrid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px
+}
+#availability{
+color:#64834c;
+font-size:14px
+}
+#message{
+font-size:14px;
+overflow-wrap:anywhere
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<img class="logo" src="logo.jpg" alt="日日育兒">
+
+<form id="form">
+
+<section class="card">
+
+<h2>🌷 線上托育預約</h2>
+
+<div class="reminder">
+<strong>☀️ 預約小提醒</strong>
+
+<p>♡ 請至少提前兩天預約。</p>
+
+<p>♡ 表單可自由選擇填寫順序。</p>
+
+<p>♡ 送出預約後，請主動聯繫托育人員確認。</p>
+
+<p>♡ 有任何預約問題都可以詢問。</p>
+</div>
+
+<label for="child">孩子姓名 *</label>
+<input id="child" type="text" required maxlength="50">
+
+<label for="birthday">孩子出生日期 *</label>
+<input id="birthday" type="date" required>
+
+<p id="age" class="hint"></p>
+
+<label for="parent">家長姓名 *</label>
+<input id="parent" type="text" required maxlength="50">
+
+<label for="contactMethod">聯絡方式 *</label>
+
+<select id="contactMethod" required>
+<option value="">請選擇聯絡方式</option>
+<option value="phone">手機號碼</option>
+<option value="line">LINE</option>
+</select>
+
+<div id="contactBox" hidden>
+
+<label id="contactLabel" for="contactValue">
+聯絡資料 *
+</label>
+
+<input id="contactValue" maxlength="100" disabled>
+
+</div>
+
+<label for="experience">
+是否曾接受日日育兒托育？ *
+</label>
+
+<select id="experience" required>
+<option value="">請選擇</option>
+<option>是</option>
+<option>否，第一次預約</option>
+</select>
+
+</section>
+
+<section class="card">
+
+<h2>📅 選擇托育日期</h2>
+
+<div class="monthbar">
+
+<button type="button" id="prev" aria-label="上個月">
+❮
+</button>
+
+<strong id="monthTitle"></strong>
+
+<button type="button" id="next" aria-label="下個月">
+❯
+</button>
+
+</div>
+
+<div id="calendar" class="calendar"></div>
+
+<div class="legend">
+
+<span>
+<i class="dot" style="background:#e5eddb"></i>
+可預約
+</span>
+
+<span>
+<i class="dot" style="background:#f4e5e1"></i>
+不開放
+</span>
+
+<span>
+<i class="dot" style="background:#f3f0eb"></i>
+不可選擇
+</span>
+
+</div>
+
+<p id="calendarMessage" class="hint" role="status"></p>
+
+<input type="hidden" id="date">
+
+<div id="selectedDate" class="selected-date">
+請點選托育日期
+</div>
+
+<p id="availability" role="status"></p>
+
+<div class="timegrid">
+
+<div>
+
+<label for="start">開始時間 *</label>
+
+<select id="start" required disabled>
+<option value="">請選擇</option>
+</select>
+
+</div>
+
+<div>
+
+<label for="end">結束時間 *</label>
+
+<select id="end" required disabled>
+<option value="">請選擇</option>
+</select>
+
+</div>
+
+</div>
+
+<p class="hint">
+服務時間依當日開放設定為準。<br>
+最低預約1小時，每30分鐘為計費單位。<br>
+116年1月1日起，每小時205元。
+</p>
+
+<div class="price">
+
+預估托育費用
+
+<strong id="total">NT$ 0</strong>
+
+<span id="duration"></span>
+
+</div>
+
+</section>
+
+<section class="card">
+
+<h2>🧸 健康與照護資訊</h2>
+
+<label for="health">近一週是否生病？ *</label>
+
+<select id="health" required>
+<option value="">請選擇</option>
+<option>否，無不適症狀</option>
+<option>是，目前已康復</option>
+<option>是，目前仍有症狀</option>
+</select>
+
+<label for="symptoms">近期症狀或就醫情形</label>
+
+<textarea id="symptoms" maxlength="1000"
+placeholder="若無，可留空"></textarea>
+
+<label for="allergy">是否有食物或藥物過敏？ *</label>
+
+<select id="allergy" required>
+<option value="">請選擇</option>
+<option>無</option>
+<option>有</option>
+</select>
+
+<label for="care">過敏項目及特殊照護需求</label>
+
+<textarea id="care" maxlength="1000"
+placeholder="若無，可留空"></textarea>
+
+<label for="note">其他備註</label>
+
+<textarea id="note" maxlength="1000"
+placeholder="有其他需要告知的事項，可填寫於此"></textarea>
+
+</section>
+
+<section class="card">
+
+<h2>💛 預約須知</h2>
+
+<p>
+① 本服務為臨時托育，非長期托育。<br>
+② 最低預約1小時。<br>
+③ 臨時托育無托育補助。<br>
+④ 身體不適請主動告知。<br>
+⑤ 托育人員將依實際收托情況進行評估。<br>
+⑥ 送出申請不代表預約正式成立。<br>
+⑦ 請至少提前兩天預約。<br>
+⑧ 送出預約後，請主動聯繫托育人員確認。
+</p>
+
+<p class="hint">
+預約資料將儲存於 Firebase，
+供托育人員聯絡、審核及照護使用。
+請勿填寫非必要的敏感資訊。
+</p>
+
+<label class="agree">
+
+<input id="agreed" type="checkbox" required>
+
+<span>
+我已閱讀並同意上述預約須知及資料使用方式。
+</span>
+
+</label>
+
+<button id="submit" disabled>
+送出預約申請
+</button>
+
+<p id="message" role="status"></p>
+
+</section>
+
+</form>
+
+<section class="card" id="result" hidden>
+
+<h2>💌 預約已成功送出</h2>
+
+<div class="booking-number">
+
+您的預約編號
+
+<strong id="bookingNo"></strong>
+
+</div>
+
+<button id="copyNo">
+複製預約編號
+</button>
+
+<pre id="summary"></pre>
+
+<button id="copy">
+複製完整預約資訊
+</button>
+
+<button id="line" class="secondary">
+開啟 LINE 分享
+</button>
+
+<div class="reminder" style="margin-top:20px">
+
+<strong>🌷 溫馨提醒</strong>
+
+<p>♡ 送出預約後，請主動聯繫托育人員確認。</p>
+
+<p>♡ 有任何預約問題都可以詢問。</p>
+
+<p>♡ 預約須經托育人員確認後才正式成立。</p>
+
+</div>
+
+<p class="hint">
+請確認分享對象為日日育兒官方 LINE。
+</p>
+
+</section>
+
+<footer>
+🐑 日日育兒<br>
+日日陪伴・日日成長
+</footer>
+
+</main>
+
+<script type="module">
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+getAuth,
+signInAnonymously,
+setPersistence,
+browserSessionPersistence,
+onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+getFirestore,
+doc,
+getDoc,
+getDocs,
+collection,
+query,
+documentId,
+where,
+serverTimestamp,
+runTransaction
+}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const app=initializeApp({
+
+apiKey:"AIzaSyCt3327hDZadWvrujMoKLQHp0-qPDcAy1c",
+
+authDomain:"riri-childcare.firebaseapp.com",
+
+projectId:"riri-childcare",
+
+storageBucket:"riri-childcare.firebasestorage.app",
+
+messagingSenderId:"892768205011",
+
+appId:"1:892768205011:web:6958e92ecad32a26977c26"
+
+});
+
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+
+const pad=n=>String(n).padStart(2,'0');
+
+const taipeiDate=()=>new Intl.DateTimeFormat(
+'sv-SE',
+{timeZone:'Asia/Taipei'}
+).format(new Date());
+
+function minBookingDate(){
+
+const d=new Date(taipeiDate()+'T00:00:00Z');
+
+d.setUTCDate(d.getUTCDate()+2);
+
+return d.toISOString().slice(0,10);
+
+}
+
+const time=m=>
+pad(Math.floor(m/60))+':'+pad(m%60);
+
 const rate=d=>d<'2027-01-01'?196:205;
 
-let schedule=null,group='',seq=0,busy=false,done=false;
-$('date').min=today;$('birthday').max=today;
-await setPersistence(auth,browserSessionPersistence);
-function age(){group='';if(!val('birthday')||!val('date'))return;let b=new Date(val('birthday')+'T00:00:00'),d=new Date(val('date')+'T00:00:00');let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth()-(d.getDate()<b.getDate()?1:0);if(m<0||val('birthday')>today)return;group=m<24?'未滿2歲':'滿2歲以上';$('age').textContent=`托育當日年齡：${Math.floor(m/12)}歲${m%12}個月｜${group}`;}
-function price(){let h=(Number(val('end'))-Number(val('start')))/60;let ok=!!val('start')&&!!val('end')&&h>=1&&!!schedule&&!!group&&!busy&&!done;$('submit').disabled=!ok;$('total').textContent='NT$ '+(ok?Math.ceil(h*rate(val('date'))):0);$('duration').textContent=ok?`${h}小時｜每小時${rate(val('date'))}元`:'';}
-function ends(){$('end').replaceChildren(new Option('請選擇結束時間',''));$('end').disabled=!val('start')||!schedule;if(!$('end').disabled)for(let m=Number(val('start'))+60;m<=schedule.end;m+=30)$('end').add(new Option(time(m),m));price();}
-async function load(){let n=++seq; schedule=null;group='';$('age').textContent='';age();$('start').replaceChildren(new Option('請選擇開始時間',''));$('start').disabled=true;ends();if(!val('date')||!group)return;$('availability').textContent='讀取當日設定…';try{let snap=await getDoc(doc(db,'schedules',val('date')));if(n!==seq)return;let s=snap.data();if(!s?.open){$('availability').textContent='當日不開放預約';return;}if(!(group==='未滿2歲'?s.under2:s.over2)){$('availability').textContent='此年齡組未開放名額';return;}schedule=s;$('availability').textContent=`開放時段 ${time(s.start)}～${time(s.end)}，實際剩餘名額待保母確認`;$('start').disabled=false;for(let m=s.start;m<=s.end-60;m+=30)$('start').add(new Option(time(m),m));}catch(e){if(n===seq)$('availability').textContent='讀取失敗：'+e.code;}}
-$('date').onchange=load;$('birthday').onchange=load;$('start').onchange=ends;$('end').onchange=price;
-$('form').onsubmit=async e=>{e.preventDefault();if(busy||done||!schedule||!group)return;if(val('health')!=='否，無不適症狀'&&!val('symptoms'))return alert('請填寫近期症狀');if(val('allergy')==='有'&&!val('care'))return alert('請填寫過敏項目');let data={};for(let k of ['child','birthday','parent','phone','experience','date','health','symptoms','allergy','care','note'])data[k]=val(k);Object.assign(data,{start:Number(val('start')),end:Number(val('end')),ageGroup:group,status:'pending',agreed:$('agreed').checked});if(!data.child||!data.parent||data.date<today)return alert('請確認姓名及日期');busy=true;price();let controls=[...$('form').querySelectorAll('input,select,textarea')];let states=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);$('message').textContent='儲存中…';try{if(auth.currentUser&&!auth.currentUser.isAnonymous)throw new Error('請使用另一個瀏覽器或先登出管理員');let user=auth.currentUser||(await signInAnonymously(auth)).user;let ref=await addDoc(collection(db,'bookings'),{...data,uid:user.uid,createdAt:serverTimestamp()});done=true;$('summary').textContent=`🐑 日日育兒｜臨托申請
-編號：${ref.id}
-托育日期：${data.date}
-時段：${time(data.start)}～${time(data.end)}
-預估費用：NT$ ${Math.ceil((data.end-data.start)/60*rate(data.date))}
-等待保母確認`;$('message').textContent='已儲存申請';$('result').hidden=false;$('result').scrollIntoView();}catch(e){$('message').textContent='送出失敗：'+(e.code||e.message)+'，請確認設定後再試。';}finally{busy=false;if(!done)controls.forEach((c,i)=>c.disabled=states[i]);price();}};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('summary').textContent);alert('已複製');}catch{alert('請長按文字複製');}};$('line').onclick=()=>location.href='https://line.me/R/share?text='+encodeURIComponent($('summary').textContent);
+const dateKey=(y,m,d)=>
+`${y}-${pad(m+1)}-${pad(d)}`;
 
-</script></body></html>
+let schedule=null;
+let schedules=new Map();
+
+let group='';
+let busy=false;
+let done=false;
+let ready=false;
+let calendarReady=false;
+
+let calendarGeneration=0;
+let selectionGeneration=0;
+
+let initialDate=minBookingDate();
+
+let year=Number(initialDate.slice(0,4));
+let month=Number(initialDate.slice(5,7))-1;
+
+$('birthday').max=taipeiDate();
+
+function element(tag,text,cls){
+
+const el=document.createElement(tag);
+
+el.textContent=text;
+
+if(cls)el.className=cls;
+
+return el;
+
+}
+
+function validSchedule(s){
+
+return !!s
+&&s.open===true
+&&Number.isInteger(s.start)
+&&Number.isInteger(s.end)
+&&s.start>=480
+&&s.end<=960
+&&s.start%30===0
+&&s.end%30===0
+&&s.end-s.start>=60;
+
+}
+
+function renderCalendar(){
+
+$('monthTitle').textContent=
+year+'年 '+(month+1)+'月';
+
+const cal=$('calendar');
+
+cal.replaceChildren();
+
+for(const w of ['日','一','二','三','四','五','六']){
+
+cal.append(
+element('div',w,'weekday')
+);
+
+}
+
+const first=new Date(
+Date.UTC(year,month,1)
+).getUTCDay();
+
+const days=new Date(
+Date.UTC(year,month+1,0)
+).getUTCDate();
+
+for(let i=0;i<first;i++){
+
+cal.append(element('div',''));
+
+}
+
+for(let d=1;d<=days;d++){
+
+const date=dateKey(year,month,d);
+
+const s=schedules.get(date);
+
+const tooEarly=date<minBookingDate();
+
+const available=
+calendarReady
+&&!tooEarly
+&&validSchedule(s);
+
+const cls=
+!calendarReady||tooEarly
+?'unavailable'
+:available?'open':'closed';
+
+const b=element(
+'button',
+String(d),
+'day '+cls
+);
+
+b.type='button';
+
+b.disabled=!available||busy||done;
+
+if(date===val('date')){
+
+b.classList.add('selected');
+
+}
+
+b.setAttribute(
+'aria-label',
+date+(available?' 可預約':' 不可預約')
+);
+
+b.onclick=()=>selectDate(date);
+
+cal.append(b);
+
+}
+
+$('prev').disabled=busy||done;
+$('next').disabled=busy||done;
+
+}
+
+async function loadCalendar(){
+
+const generation=++calendarGeneration;
+
+calendarReady=false;
+
+schedules=new Map();
+
+$('calendarMessage').textContent=
+'正在讀取可預約日期…';
+
+renderCalendar();
+
+const from=dateKey(year,month,1);
+
+const last=new Date(
+Date.UTC(year,month+1,0)
+).getUTCDate();
+
+const to=dateKey(year,month,last);
+
+try{
+
+const q=query(
+collection(db,'schedules'),
+where(documentId(),'>=',from),
+where(documentId(),'<=',to)
+);
+
+const snap=await getDocs(q);
+
+if(generation!==calendarGeneration)return;
+
+schedules=new Map(
+snap.docs.map(s=>[s.id,s.data()])
+);
+
+calendarReady=true;
+
+const hasOpen=[...schedules.entries()].some(
+([date,s])=>date>=minBookingDate()
+&&validSchedule(s)
+);
+
+$('calendarMessage').textContent=
+hasOpen
+?'請點選淺綠色日期。'
+:'本月目前沒有可預約日期。';
+
+}catch(e){
+
+if(generation!==calendarGeneration)return;
+
+$('calendarMessage').textContent=
+'讀取日期失敗，請重新整理網頁。';
+
+}finally{
+
+if(generation===calendarGeneration){
+
+renderCalendar();
+
+}
+
+}
+
+}
+
+function changeMonth(delta){
+
+if(busy||done)return;
+
+const d=new Date(
+Date.UTC(year,month+delta,1)
+);
+
+year=d.getUTCFullYear();
+month=d.getUTCMonth();
+
+loadCalendar();
+
+}
+
+$('prev').onclick=()=>changeMonth(-1);
+$('next').onclick=()=>changeMonth(1);
+
+function contact(){
+
+const method=val('contactMethod');
+
+const input=$('contactValue');
+
+$('contactBox').hidden=!method;
+
+input.disabled=!method;
+input.required=!!method;
+input.value='';
+
+if(method==='phone'){
+
+$('contactLabel').textContent='手機號碼 *';
+
+input.type='tel';
+input.inputMode='tel';
+input.placeholder='09xxxxxxxx';
+input.pattern='09[0-9]{8}';
+input.maxLength=10;
+
+}else{
+
+$('contactLabel').textContent=
+'LINE ID 或 LINE 名稱 *';
+
+input.type='text';
+input.inputMode='text';
+
+input.placeholder=
+'請輸入 LINE ID 或 LINE 名稱';
+
+input.removeAttribute('pattern');
+
+input.maxLength=100;
+
+}
+
+}
+
+$('contactMethod').onchange=contact;
+
+function age(){
+
+group='';
+
+$('age').textContent='';
+
+if(!val('birthday')||!val('date'))return;
+
+const b=new Date(
+val('birthday')+'T00:00:00Z'
+);
+
+const d=new Date(
+val('date')+'T00:00:00Z'
+);
+
+const m=
+(d.getUTCFullYear()-b.getUTCFullYear())*12
++d.getUTCMonth()-b.getUTCMonth()
+-(d.getUTCDate()<b.getUTCDate()?1:0);
+
+if(
+!Number.isFinite(m)
+||m<0
+||val('birthday')>taipeiDate()
+)return;
+
+group=m<24?'未滿2歲':'滿2歲以上';
+
+$('age').textContent=
+`托育當日年齡：${Math.floor(m/12)}歲${m%12}個月`;
+
+}
+
+function price(){
+
+const start=Number(val('start'));
+
+const end=Number(val('end'));
+
+const h=(end-start)/60;
+
+const selected=
+!!val('date')
+&&!!val('start')
+&&!!val('end')
+&&validSchedule(schedule)
+&&h>=1
+&&start>=schedule.start
+&&end<=schedule.end;
+
+$('total').textContent=
+'NT$ '+(
+selected
+?Math.ceil(h*rate(val('date')))
+:0
+);
+
+$('duration').textContent=
+selected
+?`${h}小時｜每小時${rate(val('date'))}元`
+:'';
+
+$('submit').disabled=!(
+selected
+&&!!group
+&&ready
+&&!busy
+&&!done
+);
+
+}
+
+function ends(previous=''){
+
+$('end').replaceChildren(
+new Option('請選擇','')
+);
+
+$('end').disabled=
+!val('start')||!schedule;
+
+if(!$('end').disabled){
+
+for(
+let m=Number(val('start'))+60;
+m<=schedule.end;
+m+=30
+){
+
+$('end').add(new Option(time(m),m));
+
+}
+
+if(
+[...$('end').options].some(
+o=>o.value===previous
+)
+){
+
+$('end').value=previous;
+
+}
+
+}
+
+price();
+
+}
+
+function updateAvailability(){
+
+age();
+
+if(!schedule){
+
+price();
+
+return;
+
+}
+
+const hours=
+`開放時段 ${time(schedule.start)}～${time(schedule.end)}`;
+
+if(!val('birthday')){
+
+$('availability').textContent=
+hours+'｜可先選擇托育時間。';
+
+}else if(!group){
+
+$('availability').textContent=
+'請確認孩子出生日期。';
+
+}else{
+
+$('availability').textContent=
+hours+'｜可提出預約申請。';
+
+}
+
+price();
+
+}
+
+async function selectDate(date){
+
+if(busy||done)return;
+
+if(date<minBookingDate())return;
+
+const generation=++selectionGeneration;
+
+const oldStart=val('start');
+const oldEnd=val('end');
+
+schedule=null;
+
+$('date').value=date;
+
+$('selectedDate').textContent=
+date.replaceAll('-','/');
+
+$('availability').textContent=
+'正在確認服務時間…';
+
+$('start').replaceChildren(
+new Option('請選擇','')
+);
+
+$('start').disabled=true;
+
+ends();
+
+age();
+
+renderCalendar();
+
+try{
+
+const snap=await getDoc(
+doc(db,'schedules',date)
+);
+
+if(generation!==selectionGeneration)return;
+
+const s=snap.data();
+
+if(!validSchedule(s)){
+
+$('availability').textContent=
+'此日期目前不開放預約，請選擇其他日期。';
+
+schedules.delete(date);
+
+$('date').value='';
+
+$('selectedDate').textContent=
+'請點選托育日期';
+
+renderCalendar();
+
+return;
+
+}
+
+schedule=s;
+
+schedules.set(date,s);
+
+$('start').disabled=false;
+
+for(let m=s.start;m<=s.end-60;m+=30){
+
+$('start').add(new Option(time(m),m));
+
+}
+
+if(
+[...$('start').options].some(
+o=>o.value===oldStart
+)
+){
+
+$('start').value=oldStart;
+
+}
+
+ends(oldEnd);
+
+updateAvailability();
+
+}catch(e){
+
+if(generation===selectionGeneration){
+
+$('availability').textContent=
+'讀取失敗，請重新選擇日期。';
+
+}
+
+}
+
+}
+
+$('birthday').onchange=updateAvailability;
+
+$('start').onchange=()=>ends();
+
+$('end').onchange=price;
+
+$('form').onsubmit=async e=>{
+
+e.preventDefault();
+
+if(busy||done||!ready)return;
+
+if(!$('form').reportValidity())return;
+
+age();
+
+if(!val('date')||!validSchedule(schedule)){
+
+return alert('請選擇可預約日期');
+
+}
+
+if(val('date')<minBookingDate()){
+
+return alert('請至少提前兩天預約');
+
+}
+
+if(!group){
+
+return alert('請確認孩子出生日期');
+
+}
+
+if(
+val('health')!=='否，無不適症狀'
+&&!val('symptoms')
+){
+
+return alert('請填寫近期症狀或就醫情形');
+
+}
+
+if(val('allergy')==='有'&&!val('care')){
+
+return alert('請填寫過敏項目');
+
+}
+
+const method=val('contactMethod');
+
+const contactValue=val('contactValue');
+
+if(
+!['phone','line'].includes(method)
+||!contactValue
+){
+
+return alert('請填寫聯絡資料');
+
+}
+
+if(
+method==='phone'
+&&!/^09[0-9]{8}$/.test(contactValue)
+){
+
+return alert('請輸入正確的10碼手機號碼');
+
+}
+
+const data={};
+
+for(const k of [
+
+'child',
+'birthday',
+'parent',
+'experience',
+'date',
+'health',
+'symptoms',
+'allergy',
+'care',
+'note'
+
+]){
+
+data[k]=val(k);
+
+}
+
+Object.assign(data,{
+
+phone:method==='phone'?contactValue:'',
+
+contactMethod:method,
+
+contactValue:contactValue,
+
+start:Number(val('start')),
+
+end:Number(val('end')),
+
+ageGroup:group,
+
+status:'pending',
+
+agreed:$('agreed').checked
+
+});
+
+if(!data.child||!data.parent){
+
+return alert('請確認孩子及家長姓名');
+
+}
+
+if(
+
+!val('start')
+||!val('end')
+||data.start<schedule.start
+||data.end>schedule.end
+||data.end-data.start<60
+||data.start%30!==0
+||data.end%30!==0
+
+){
+
+return alert('請確認托育時間');
+
+}
+
+busy=true;
+
+price();
+
+renderCalendar();
+
+const controls=[
+
+...$('form').querySelectorAll(
+'input,select,textarea'
+)
+
+];
+
+const states=controls.map(c=>c.disabled);
+
+controls.forEach(c=>c.disabled=true);
+
+$('message').textContent=
+'預約資料儲存中，請稍候…';
+
+try{
+
+if(
+auth.currentUser
+&&!auth.currentUser.isAnonymous
+){
+
+throw new Error(
+'請先登出管理後台，或使用其他瀏覽器'
+);
+
+}
+
+const user=auth.currentUser
+||(await signInAnonymously(auth)).user;
+
+const day=taipeiDate().replace(/-/g,'');
+
+const counterRef=doc(
+db,'bookingCounters',day
+);
+
+const bookingRef=doc(
+collection(db,'bookings')
+);
+
+const scheduleRef=doc(
+db,'schedules',data.date
+);
+
+const bookingNo=await runTransaction(
+db,async tx=>{
+
+const currentSchedule=await tx.get(
+scheduleRef
+);
+
+const s=currentSchedule.data();
+
+if(
+
+!validSchedule(s)
+||data.start<s.start
+||data.end>s.end
+
+){
+
+throw new Error(
+'此日期或服務時間已調整，請重新選擇'
+);
+
+}
+
+const counter=await tx.get(counterRef);
+
+const next=counter.exists()
+?counter.data().count+1
+:1;
+
+if(
+
+!Number.isInteger(next)
+||next<1
+||next>99
+
+){
+
+throw new Error(
+'今日預約編號已達上限，請聯繫托育人員'
+);
+
+}
+
+const number=
+
+'RR'
++day.slice(4,8)
++String(next).padStart(2,'0');
+
+tx.set(counterRef,{
+
+count:next,
+
+lastBookingId:bookingRef.id,
+
+updatedAt:serverTimestamp()
+
+});
+
+tx.set(bookingRef,{
+
+...data,
+
+uid:user.uid,
+
+bookingNo:number,
+
+bookingDay:day,
+
+bookingSeq:next,
+
+createdAt:serverTimestamp()
+
+});
+
+return number;
+
+});
+
+done=true;
+
+$('bookingNo').textContent=bookingNo;
+
+$('summary').textContent=
+
+`🐑 日日育兒｜臨托申請
+
+預約編號：${bookingNo}
+
+托育日期：${data.date}
+
+托育時段：${time(data.start)}～${time(data.end)}
+
+托育時間：${(data.end-data.start)/60}小時
+
+預估費用：NT$ ${Math.ceil((data.end-data.start)/60*rate(data.date))}
+
+預約狀態：待確認
+
+送出預約後，請主動聯繫托育人員確認。
+
+預約尚未正式成立。`;
+
+$('message').textContent='已儲存申請';
+
+$('result').hidden=false;
+
+$('form').hidden=true;
+
+$('result').scrollIntoView({
+
+behavior:'smooth'
+
+});
+
+}catch(e){
+
+$('message').textContent=
+
+'送出失敗：'
++(e.code||e.message)
++'。請稍後再試，或聯繫托育人員。';
+
+}finally{
+
+busy=false;
+
+if(!done){
+
+controls.forEach(
+(c,i)=>c.disabled=states[i]
+);
+
+}
+
+price();
+
+renderCalendar();
+
+}
+
+};
+
+async function copyText(text){
+
+try{
+
+await navigator.clipboard.writeText(text);
+
+alert('已複製');
+
+}catch{
+
+alert('請長按文字進行複製');
+
+}
+
+}
+
+$('copyNo').onclick=()=>
+
+copyText($('bookingNo').textContent);
+
+$('copy').onclick=()=>
+
+copyText($('summary').textContent);
+
+$('line').onclick=()=>
+
+location.href=
+
+'https://line.me/R/share?text='
+
++encodeURIComponent(
+$('summary').textContent
+);
+
+try{
+
+await setPersistence(
+auth,browserSessionPersistence
+);
+
+await new Promise((resolve,reject)=>{
+
+const unsubscribe=onAuthStateChanged(
+
+auth,
+
+()=>{
+
+unsubscribe();
+
+resolve();
+
+},
+
+reject
+
+);
+
+});
+
+ready=true;
+
+price();
+
+await loadCalendar();
+
+}catch(e){
+
+$('message').textContent=
+'系統初始化失敗，請重新整理網頁。';
+
+}
+
+</script>
+
+</body>
+</html>
